@@ -1,7 +1,7 @@
 'use strict';
 
 // Keep the app shell available even when GitHub Pages or the network is unavailable.
-const CACHE_NAME = 'meta-trading-v24';
+const CACHE_NAME = 'meta-trading-v29';
 const APP_BASE = self.registration.scope;
 const APP_FILES = [
   APP_BASE,
@@ -14,7 +14,8 @@ const APP_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_FILES);
+    // 새 버전은 브라우저 임시 저장본이 아니라 서버에서 직접 받는다.
+    await cache.addAll(APP_FILES.map((u) => new Request(u, { cache: 'reload' })));
     await self.skipWaiting();
   })());
 });
