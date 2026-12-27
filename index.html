@@ -492,7 +492,7 @@ if(f.P.length>=FITN){const g=el('div','steps');g.append(el('b','','10분할 복�
 const N=f.P.length;m.append(el('div','ssub','갯수가 많다는 건 그만큼 더 물려서 탔다는 뜻이기도 해. '+(f.open?'아직 들고 있는 매매 '+f.open+'번은 빠져 있어서, 끝나면 결과가 달라질 수 있어. ':'')+(N<30?'지금은 매매 '+N+'번이라 참고만 해. 30번은 넘어야 믿을 만해.':'매매 '+N+'번을 비교한 결과야. 큰 손실 한 번에 뒤집힐 수 있으니 가장 큰 손실도 같이 봐.')));return m}
 // ── 한눈에 보는 내 매매: 최근 30일, 고른 답만 세어 요약 ──
 const STYLE={[WAIT]:'자리를 기다리는 매매',[HOLD]:'소량으로 들어가 버티는 매매','기다려보자':'기다려보자 (구분 전 기록)','놓칠 것 같아':'놓칠까 봐 따라가는 매매','만회해야 해':'손실을 만회하려는 매매','이번엔 확실해':'확신으로 들어가는 매매','조금만 더':'조금 더 욕심내는 매매'};
-const daysOf=l=>new Set(l.map(v=>v.date)).size,sumOf=l=>l.reduce((s,t)=>s+t.pnl,0),avgOf=l=>l.length?sumOf(l)/l.length:0,won=t=>t.pnl>0,lost=t=>t.pnl<0,round=n=>signed(Math.round(n));
+const daysOf=l=>new Set(l.map(v=>v.date)).size,sumOf=l=>l.reduce((s,t)=>s+t.pnl,0),avgOf=l=>l.length?sumOf(l)/l.length:0,won=t=>t.pnl>0,lost=t=>t.pnl<0,round=n=>signed(Math.abs(n)<100?n:Math.round(n));
 const useOf=t=>{if(!t.units)return null;const[x,y]=t.units.split('/').map(z=>parseInt(z));return x/y};
 const ADDS=['안 타고 첫 진입만','1번 탐','2번 탐','3번 탐','4번 탐','5번 이상 탐'];
 async function styleView(w){const from=new Date(Date.now()-29*864e5).toLocaleDateString('en-CA'),every=await all(),a=every.filter(v=>v.date>=from&&(v.thought||v.emotion||v.action||v.trigger||tradesOf(v).length)),T=a.flatMap(v=>tradesOf(v).map(t=>({...t,v}))),P=T.filter(t=>t.pnl!=null),W=P.filter(won),L=P.filter(lost),total=daysOf(a);
