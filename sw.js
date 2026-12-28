@@ -1,7 +1,7 @@
 'use strict';
 
 // Keep the app shell available even when GitHub Pages or the network is unavailable.
-const CACHE_NAME = 'meta-trading-v68';
+const CACHE_NAME = 'meta-trading-v69';
 const APP_BASE = self.registration.scope;
 const APP_FILES = [
   APP_BASE,
