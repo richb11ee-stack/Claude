@@ -99,6 +99,7 @@ button.tap{width:100%;border:0;cursor:pointer}
 
 /* v60 백업 알림 */
 .toast:has(.tacts){display:grid;gap:12px;justify-content:stretch;justify-items:stretch}.tacts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.tacts button{min-height:44px;margin:0;white-space:nowrap}
+#bkfile{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
 </style></head><body><main><section id="dashboard" class="dashboard">
 <header class="top"><div><h1>복기 스터디</h1><div class="muted">오늘도 한걸음 더 성장하기!</div></div><button class="secondary" id="backup">백업</button></header>
 <section class="study-card">
@@ -298,13 +299,15 @@ const saveFile=async()=>{try{const out=['{"app":"meta-trading","calm":',JSON.str
 const name='복기스터디_백업_'+todayKey()+'.json',file=new File(out,name,{type:'application/json'});
 if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
 const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}catch(e){console.warn(e);toast('파일로 저장하지 못했어. 다시 해줘.')}};
-const loadFile=()=>{const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>f.files[0]&&readBackup(f.files[0]);f.click()};
-async function readBackup(file){let d;try{d=JSON.parse(await file.text())}catch(e){return toast('백업 파일이 아니야. 다른 파일을 골라줘.')}
+const pickBk=document.createElement('input');pickBk.type='file';pickBk.id='bkfile';pickBk.tabIndex=-1;pickBk.setAttribute('aria-hidden','true');document.body.append(pickBk);
+pickBk.onchange=()=>{const f=pickBk.files[0];if(!f)return;toast('파일 읽는 중…');readBackup(f).catch(e=>{console.warn(e);toast('파일을 읽지 못했어. 다시 골라줘.')}).finally(()=>{pickBk.value=''})};
+const loadFile=()=>{pickBk.value='';pickBk.click()};
+async function readBackup(file){let d;try{const t=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsText(file)});d=JSON.parse(t.replace(/^\uFEFF/,''))}catch(e){return toast('백업 파일이 아니야. 다른 파일을 골라줘.')}
 const pic=x=>typeof x==='string'&&x.startsWith('data:image/')?x:'',list=(Array.isArray(d)?d:Array.isArray(d?.records)?d.records:[]).filter(v=>v&&/^\d{4}-\d\d-\d\d$/.test(v.date)&&Number.isFinite(v.created)),calm=(Array.isArray(d?.calm)?d.calm:[]).filter(r=>r&&isFinite(r.t)&&isFinite(r.b)&&isFinite(r.a));
 if(!list.length&&!calm.length)return toast('이 파일에는 기록이 없어.');
 const key=v=>v.date+'|'+v.created,have=new Set((await all()).map(key)),fresh=list.filter(v=>!have.has(key(v))&&have.add(key(v))).sort((a,b)=>a.created-b.created),mine=calmGet(),seen=new Set(mine.map(r=>r.t)),more=calm.filter(r=>!seen.has(r.t));
-if(!fresh.length&&!more.length)return toast('이미 다 들어 있어 ✓');
-if(fresh.length&&!confirm('이 폰에 없는 기록 '+fresh.length+'개를 불러올까? 지금 있는 기록은 그대로 둬.'))return;
+if(!fresh.length&&!more.length)return toast('이미 다 들어 있어 ✓ 기록 '+list.length+'개 확인했어',['확인',()=>{}]);
+if(fresh.length&&!confirm('이 폰에 없는 기록 '+fresh.length+'개를 불러올까? 지금 있는 기록은 그대로 둬.'))return toast('불러오지 않았어. 기록은 그대로야.');
 let n=0;try{for(const v of fresh){const{id,...r}=v;if('photo'in r)r.photo=pic(r.photo);if('photo2'in r)r.photo2=pic(r.photo2);await add(r);n++}
 if(more.length){localStorage.setItem(CALM,JSON.stringify([...mine,...more].sort((a,b)=>a.t-b.t).slice(-200)));dispatchEvent(new Event('calm-load'))}}catch(e){console.warn(e);await refresh();return toast(n+'개까지만 불러왔어. 폰 저장 공간을 보고 다시 해줘.')}
 await refresh();await lastPromise();if(!$('history').hidden)history();setTimeout(autoBackup,1500);toast(n?'기록 '+n+'개를 불러왔어 ✓':'편도체 안정 기록을 불러왔어 ✓')}
