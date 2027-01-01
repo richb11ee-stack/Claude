@@ -358,7 +358,7 @@ function tally(list,k){let c={};list.forEach(v=>{if(v[k])c[v[k]]=(c[v[k]]||0)+1}
 const NC={market:'#e0c08a',mind:'#a596e0',emo:'#e09dbf',act:'#b7d680',end:'#86b9e0',win:'#5fd3a6',loss:'#e58b91',rec:'#dccbc4',word:'#728680'},NK={market:'market',emotion:'emo',feel:'emo',trigger:'mind',thought:'mind',why:'mind',waited:'mind',exit:'end',outcome:'end'},ncOf=n=>n.type==='hub'?NC[NK[n.k]||'act']:n.type==='rec'?n.pay>0?NC.win:n.pay<0?NC.loss:NC.rec:NC.word;
 const rgba=(h,a)=>'rgba('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join()+','+a+')';
 // 기록 하나를 신호 순서로 편다
-function seqOf(v){const T=tradesOf(v),t=T[T.length-1]||{},p=payOf(v),ex=t.exit||'',S=[['시장',v.market,'market'],['상황',v.trigger,'trigger'],['생각',v.thought||v.reason,v.thought?'thought':''],['감정',v.emotion,'emotion'],['행동',[v.action,wayText(v)].filter(Boolean).join(' · '),v.action?'action':'entry',v.action||t.entry],['방향',T.some(t=>t.ex?.h)?HEDGE:'','side'],['결과',[ex||v.outcome,p==null?'':signed(p)].filter(Boolean).join(' · '),ex?'exit':'outcome',ex||v.outcome,p]];if(v.change)S.push(['다짐',v.change,'']);
+function seqOf(v){const T=tradesOf(v),t=T[T.length-1]||{},p=payOf(v),ex=t.exit||'',S=[['시장',v.market,'market'],['상황',v.trigger,'trigger'],['생각',v.thought||v.reason,v.thought?'thought':''],['감정',v.emotion,'emotion'],['행동',[v.action,wayText(v)].filter(Boolean).join(' · '),v.action?'action':'entry',v.action||t.entry],['방향',T.some(exH)?HEDGE:'','side'],['결과',[ex||v.outcome,p==null?'':signed(p)].filter(Boolean).join(' · '),ex?'exit':'outcome',ex||v.outcome,p]];if(v.change)S.push(['다짐',v.change,'']);
 return S.filter(s=>s[1]).map(([t,x,k,l,m])=>({t,x,id:k?k+(l||x):'',m}))}
 // 여러 기록에서 나온 흐름
 function seqFlow(f){return[['시장',f.market,'market'],['상황',f.trigger,'trigger'],['생각',f.thought,'thought'],['감정',f.e,'emotion'],['행동',f.a,'action'],['방향',f.side,'side'],['결과','한 번 평균 '+mny(f.avg)+' · '+f.n+'번','exit',f.exit,f.avg]].filter(s=>s[1]).map(([t,x,k,l,m])=>({t,x,id:k==='exit'&&!l?'':k+(l||x),m}))}
@@ -367,7 +367,7 @@ if(up)o.push({n:'제일 번 때',s:seqFlow(up)});if(dn)o.push({n:'제일 잃은 
 const me=myWay(a);if(me)o.unshift(me);
 return o.filter(q=>q.s.length)}
 // ── 내 매매 뇌: 최근 90일 기록에서 내 방식·규칙을 뽑고, 물으면 비슷했던 내 매매로 답한다 (예측이 아니라 내 기록을 되비추는 것) ──
-const HEDGE='양방매매',SURES=['자신 있어','반반','잘 모르겠어'],SUREN={'자신 있어':'자신 있을 때','반반':'반반일 때','잘 모르겠어':'잘 모르겠을 때'},SAID={'자신 있어':'자신 있다던','반반':'반반이라던','잘 모르겠어':'잘 모르겠다던'},FEELX=['뿌듯함','담담함','안도','아쉬움','후회','화남'],RUE=['아쉬움','후회'];const sizeOf=t=>{const u=useOf(t);return u==null?'':u<.4?'4개 미만':u<.6?'4~5개':'6개 이상'},MF={market:t=>t.v.market,trigger:t=>t.v.trigger,thought:t=>t.v.thought,emotion:t=>t.v.emotion,action:t=>t.v.action,entry:t=>t.entry,size:sizeOf,trim:t=>['덜어냈어','못 덜어냈어'].includes(t.trim)?t.trim:'',span:t=>t.span,pace:t=>paceOf(t,t.v),side:t=>t.ex?.h?HEDGE:t.ex?.s&&t.ex.d||'',prev:t=>flowOf(t).pv||'',time:t=>flowOf(t).tm||'',sure:t=>t.v.sure||''},MN={prev:x=>x+' 들어감',time:x=>x+' 진입',sure:x=>SUREN[x]||x,side:x=>x===HEDGE?x:x+' 진입',size:x=>x+' 탈 때',trim:x=>x==='덜어냈어'?'평단에서 덜어냄':'평단에서 못 덜어냄',entry:x=>x+' 진입',pace:x=>x+' 탐'},mName=(k,x)=>MN[k]?MN[k](x):x;
+const HEDGE='양방매매',exH=t=>!!(t.ex&&(t.ex.h||t.ex.hd)),SURES=['자신 있어','반반','잘 모르겠어'],SUREN={'자신 있어':'자신 있을 때','반반':'반반일 때','잘 모르겠어':'잘 모르겠을 때'},SAID={'자신 있어':'자신 있다던','반반':'반반이라던','잘 모르겠어':'잘 모르겠다던'},FEELX=['뿌듯함','담담함','안도','아쉬움','후회','화남'],RUE=['아쉬움','후회'];const sizeOf=t=>{const u=useOf(t);return u==null?'':u<.4?'4개 미만':u<.6?'4~5개':'6개 이상'},MF={market:t=>t.v.market,trigger:t=>t.v.trigger,thought:t=>t.v.thought,emotion:t=>t.v.emotion,action:t=>t.v.action,entry:t=>t.entry,size:sizeOf,trim:t=>['덜어냈어','못 덜어냈어'].includes(t.trim)?t.trim:'',span:t=>t.span,pace:t=>paceOf(t,t.v),side:t=>exH(t)?HEDGE:t.ex?.s&&t.ex.d||'',prev:t=>flowOf(t).pv||'',time:t=>flowOf(t).tm||'',sure:t=>t.v.sure||''},MN={prev:x=>x+' 들어감',time:x=>x+' 진입',sure:x=>SUREN[x]||x,side:x=>x===HEDGE?x:x+' 진입',size:x=>x+' 탈 때',trim:x=>x==='덜어냈어'?'평단에서 덜어냄':'평단에서 못 덜어냄',entry:x=>x+' 진입',pace:x=>x+' 탐'},mName=(k,x)=>MN[k]?MN[k](x):x;
 const mTrades=every=>every.filter(v=>v.date>=dayStr(89)).flatMap(v=>tradesOf(v).map(t=>({...t,v}))),topOf=(l,f)=>{const c={};let n=0;l.forEach(t=>{const x=f(t);if(x){c[x]=(c[x]||0)+1;n++}});const o=Object.entries(c).sort((a,b)=>b[1]-a[1]),m=o[0];return m?{x:m[0],n:m[1],of:n,own:m[1]/n>=.4&&!(o[1]&&o[1][1]===m[1])}:null};
 // 내 방식: 단계마다 제일 자주 한 것과 그 횟수
 function myWay(every){const T=mTrades(every),P=T.filter(t=>t.pnl!=null);if(T.length<3)return null;const S=[];[['시장','market'],['상황','trigger'],['생각','thought'],['마음','emotion'],['행동','action'],['물량','units'],['속도','pace'],['평단','trim'],['시간','span']].forEach(([n,k])=>{const m=topOf(T,k==='units'?t=>t.units:MF[k]);if(!m||m.of<3)return;const x=k==='units'?m.x.replace(' / 10','')+'까지':k==='trim'?(m.x==='덜어냈어'?'반 덜어냄':'못 덜어냄'):k==='pace'?m.x+' 탐':m.x;S.push(m.own?{t:n,x,id:k+m.x,c:m.of+'번 중 '+m.n+'번'}:{t:n,x:'그때그때 달라',id:'',c:'제일 많은 건 '+x+', '+m.of+'번 중 '+m.n+'번',vary:1})});if(P.length)S.push({t:'결과',x:'한 번 평균 '+mny(avgOf(P)),id:(m=>m?'exit'+m.x:'')(topOf(P,t=>t.exit)),m:avgOf(P),c:P.length+'번 중 '+P.filter(won).length+'번 벌었어'});
@@ -414,7 +414,7 @@ tally(a.map(v=>({p:['trigger','thought','emotion','action'].map(k=>v[k]).filter(
 function brain(a,g,fb){
 // 1. 점과 선
 const hubs={},words={},recs=[],near=new Map(),leaf=[],L=[],tie=(p,q)=>{near.has(p)||near.set(p,new Set());near.has(q)||near.set(q,new Set());near.get(p).add(q);near.get(q).add(p)};
-const M=a.slice(0,500);M.forEach(v=>{const r={type:'rec',v,tags:[],lv:[],pay:payOf(v)};recs.push(r);near.set(r,new Set());['market','trigger','thought','emotion','action','outcome','why','waited'].map(k=>[k,v[k]]).concat(...tradesOf(v).map(t=>['entry','units','trim','exit','rule','exitwhy','feel','span'].map(k=>[k,k==='span'&&t[k]==='단타'?'':t[k]]).concat(t.ex?.h?[['side',HEDGE]]:[]))).filter(([k,x],i,l)=>x&&l.findIndex(y=>y[0]===k&&y[1]===x)===i).forEach(([k,x])=>{const h=hubs[k+x]||(hubs[k+x]={type:'hub',k,label:x,n:0});h.n++;r.tags.push(h);L.push([r,h]);tie(r,h)});
+const M=a.slice(0,500);M.forEach(v=>{const r={type:'rec',v,tags:[],lv:[],pay:payOf(v)};recs.push(r);near.set(r,new Set());['market','trigger','thought','emotion','action','outcome','why','waited'].map(k=>[k,v[k]]).concat(...tradesOf(v).map(t=>['entry','units','trim','exit','rule','exitwhy','feel','span'].map(k=>[k,k==='span'&&t[k]==='단타'?'':t[k]]).concat(exH(t)?[['side',HEDGE]]:[]))).filter(([k,x],i,l)=>x&&l.findIndex(y=>y[0]===k&&y[1]===x)===i).forEach(([k,x])=>{const h=hubs[k+x]||(hubs[k+x]={type:'hub',k,label:x,n:0});h.n++;r.tags.push(h);L.push([r,h]);tie(r,h)});
 new Set([v.reason,v.counter,v.condition,v.good,v.change,v.plan].filter(Boolean).join(' ').split(/[\s.,!?·→()"'“”~]+/).filter(t=>t.length>1)).forEach(t=>{const n=words['_'+t]||(words['_'+t]={type:'word',label:t,recs:[]});n.recs.push(r)})});
 const TR=trends(a).m;Object.values(hubs).forEach(h=>h.tr=TR.get(h.k+h.label)||0);const H=Object.values(hubs),A=Object.values(words).sort((p,q)=>q.recs.length-p.recs.length),shared=A.filter(n=>n.recs.length>1).slice(0,260),cap=Math.max(3,Math.min(26,Math.floor(4200/recs.length)));
 shared.forEach(n=>n.recs.forEach(r=>{L.push([r,n]);tie(r,n)}));
@@ -497,7 +497,7 @@ const whenE=x=>WHENE[x]||x+'일 때',didA=x=>DIDA[x]||x;
 const mny=n=>Math.abs(n)<10?signed(n):round(n);
 function flowGroups(every){const P=every.filter(v=>v.date>=dayStr(89)).flatMap(v=>tradesOf(v).map(t=>({...t,v}))).filter(t=>t.pnl!=null&&t.v.emotion&&t.v.action),G={};P.forEach(t=>{const k=t.v.emotion+'|'+t.v.action;(G[k]=G[k]||[]).push(t)});
 const often=(l,f)=>{const c={};l.forEach(t=>{const x=f(t);if(x)c[x]=(c[x]||0)+1});const m=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return m&&m[1]*2>l.length?m[0]:''};
-return Object.values(G).map(l=>{const s=cents(sumOf(l)),v=l.map(t=>t.pnl);return{e:l[0].v.emotion,a:l[0].v.action,n:l.length,win:l.filter(won).length,sum:s,avg:avgOf(l),luck:l.length>2&&(s>0?s-Math.max(...v)<=0:s<0&&s-Math.min(...v)>=0),market:often(l,t=>t.v.market),trigger:often(l,t=>t.v.trigger),thought:often(l,t=>t.v.thought),entry:often(l,t=>t.entry),exit:often(l,t=>t.exit),side:often(l,t=>t.ex?.h?HEDGE:'')}}).sort((x,y)=>y.avg-x.avg||y.n-x.n)}
+return Object.values(G).map(l=>{const s=cents(sumOf(l)),v=l.map(t=>t.pnl);return{e:l[0].v.emotion,a:l[0].v.action,n:l.length,win:l.filter(won).length,sum:s,avg:avgOf(l),luck:l.length>2&&(s>0?s-Math.max(...v)<=0:s<0&&s-Math.min(...v)>=0),market:often(l,t=>t.v.market),trigger:often(l,t=>t.v.trigger),thought:often(l,t=>t.v.thought),entry:often(l,t=>t.entry),exit:often(l,t=>t.exit),side:often(l,t=>exH(t)?HEDGE:'')}}).sort((x,y)=>y.avg-x.avg||y.n-x.n)}
 function flowMoney(w,every){const F=flowGroups(every),ok=F.filter(x=>x.n>2),up=ok.find(x=>x.sum>0&&!x.luck),dn=ok.slice().reverse().find(x=>x.sum<0&&!x.luck);w.append(el('h4','','어떨 때 수익이 났어?'));
 if(!F.length){w.append(el('p','hint','감정과 실제 행동을 고르고 매매 금액까지 적으면, 어떤 마음에서 무엇을 했을 때 벌었는지 여기서 알려줄게.'));return}
 const scene=x=>[['시장',x.market],['상황',x.trigger],['생각',x.thought&&'‘'+x.thought+'’'],['진입',x.entry],['방향',x.side]].filter(y=>y[1]);
@@ -617,7 +617,7 @@ const OLDNAME={'추가 진입 후 익절':'순환매로 익절','본전':'본전
 const UNITS=[1,2,4,6,8,10],addsOf=t=>{if(t.adds!=null&&t.adds!=='')return+t.adds;if(!t.units)return-1;const[x,y]=t.units.split('/').map(z=>parseInt(z));return UNITS.indexOf(x/(y/10))};
 const tradesOf=v=>rawTrades(v).map(fresh).map(t=>({...t,span:spanOf(t,v)}));
 const rawTrades=v=>v.trades?v.trades:v.units||v.exit||v.rule||v.exitwhy?[{entry:'',units:v.units||'',exit:v.exit||'',rule:v.rule||'',exitwhy:v.exitwhy||'',pnl:null}]:[];
-const tradeText=(t,v)=>[t.ex?.h?HEDGE:'',t.entry,t.units,addsOf(t)>0?(p=>p?p+' ':'')(paceOf(t,v))+addsOf(t)+'번 탐':'',t.trim==='덜어냈어'?'평단에서 덜어냄':t.trim,t.exit,t.span&&(t.span!=='단타'||t.mins!=null||t.hrs)?t.span+(t.hrs?' '+t.hrs+'시간':t.mins!=null?' '+t.mins+'분':''):'',t.rule&&t.rule!=='지켰어'?t.rule:'',t.exitwhy,t.feel&&'끝내고 '+t.feel,t.pnl!=null&&!Number.isNaN(t.pnl)&&!noMoney(t)?signed(t.pnl):''].filter(Boolean).join(' · ');
+const tradeText=(t,v)=>[exH(t)?HEDGE+(!t.ex.h&&t.ex.d?' '+t.ex.d:''):'',t.entry,t.units,addsOf(t)>0?(p=>p?p+' ':'')(paceOf(t,v))+addsOf(t)+'번 탐':'',t.trim==='덜어냈어'?'평단에서 덜어냄':t.trim,t.exit,t.span&&(t.span!=='단타'||t.mins!=null||t.hrs)?t.span+(t.hrs?' '+t.hrs+'시간':t.mins!=null?' '+t.mins+'분':''):'',t.rule&&t.rule!=='지켰어'?t.rule:'',t.exitwhy,t.feel&&'끝내고 '+t.feel,t.pnl!=null&&!Number.isNaN(t.pnl)&&!noMoney(t)?signed(t.pnl):''].filter(Boolean).join(' · ');
 function pickSplit(v){sel.split=v||'10분할';document.querySelectorAll('[data-k=split] .choice').forEach(b=>b.classList.toggle('selected',b.dataset.v===sel.split))}
 function lastSplit(){try{return localStorage.getItem('split')||'10분할'}catch(e){return'10분할'}}
 const otherDay=t=>t.closed&&t.closed!==(editing?editing.date:$('date').value);
@@ -643,7 +643,7 @@ function syncBoxes(){$('tradebox').hidden=sel.decision!=='진입'&&!trades.some(
 // ── 첫 화면: 요즘 내 매매 ──
 const dayStr=n=>new Date(Date.now()-n*864e5).toLocaleDateString('en-CA');
 // 언제 벌고 잃는지, 언제 계획을 지키는지 (매매 한눈에와 첫 화면이 같이 쓴다)
-function condStats(a){const P=a.flatMap(v=>tradesOf(v).map(t=>({...t,v}))).filter(t=>t.pnl!=null),cond={};P.forEach(t=>{['market','trigger','thought','emotion','action'].forEach(k=>{if(t.v[k])(cond[t.v[k]]=cond[t.v[k]]||[]).push(t)});if(t.ex?.h)(cond[HEDGE]=cond[HEDGE]||[]).push(t)});
+function condStats(a){const P=a.flatMap(v=>tradesOf(v).map(t=>({...t,v}))).filter(t=>t.pnl!=null),cond={};P.forEach(t=>{['market','trigger','thought','emotion','action'].forEach(k=>{if(t.v[k])(cond[t.v[k]]=cond[t.v[k]]||[]).push(t)});if(exH(t))(cond[HEDGE]=cond[HEDGE]||[]).push(t)});
 const C=Object.entries(cond).filter(x=>x[1].length>2).map(([name,l])=>({name,n:l.length,avg:avgOf(l)})).sort((x,y)=>y.avg-x.avg||y.n-x.n),g={};a.forEach(v=>['market','trigger','thought','emotion'].forEach(k=>{if(v[k]&&v.action)(g[v[k]]=g[v[k]]||[]).push(v)}));
 const pool=Object.entries(g).filter(x=>x[1].length>2).map(([name,l])=>({name,act:l.length,keep:l.filter(kept).length})).map(x=>({...x,r:x.keep/x.act}));
 return{P,up:C.filter(x=>x.avg>0).slice(0,3),dn:C.filter(x=>x.avg<0).reverse().slice(0,3),good:pool.filter(x=>x.r>=.6).sort((x,y)=>y.r-x.r||y.act-x.act)[0],bad:pool.filter(x=>x.r<=.5).sort((x,y)=>x.r-y.r||y.act-x.act)[0]}}
@@ -688,7 +688,7 @@ if(x.n)c.append(el('p','','최근 다짐 '+x.n+'번 중 '+x.ok+'번 지켰어'))
 if(cur!=null){const m=el('div','pseed');m.append(el('span','','지금 시드'),el('b','',usd(cur)));if(df)m.append(el('em',df<0?'neg':'',signed(df)));c.append(m)}w.append(c)}
 const WHENX={'잃고 바로':'잃고 바로 들어갈 때','벌고 바로':'벌고 바로 들어갈 때','쉬었다가':'쉬었다가 들어갈 때',새벽:'새벽에 들어갈 때',오전:'오전에 들어갈 때',오후:'오후에 들어갈 때',밤:'밤에 들어갈 때','자신 있어':'자신 있을 때',반반:'반반일 때','잘 모르겠어':'잘 모르겠을 때','뉴스·지표 발표':'뉴스·지표 발표 때','물린 포지션':'물려 있을 때','시간에 쫓김':'시간에 쫓길 때','본전만 오면 나가자':'본전만 바랄 때','평단만 낮추자':'평단을 낮추려 할 때','계획대로만 하자':'계획대로만 하려 할 때',양방매매:'양방매매할 때',롱:'롱으로 들어갈 때',숏:'숏으로 들어갈 때','급등·급락':'급등·급락 때','직전 손실':'잃고 난 뒤에','직전 수익':'벌고 난 뒤에','애매한 평단':'평단이 애매할 때','돈을 못 벌까 봐':'돈을 못 벌까 봐 걱정될 때','남의 의견':'남의 말을 들었을 때','내 자리 도달':'자기 자리에서','심심해서':'심심할 때','놓칠 것 같아':'놓칠 것 같을 때','만회해야 해':'만회하고 싶을 때','이번엔 확실해':'확실하다고 느낄 때','조금만 더':'조금만 더 바랄 때','자리 올 때까지 기다리자':'자리를 기다릴 때','소량 넣고 버텨보자':'소량으로 버틸 때',추세:'추세장에서',횡보:'횡보장에서',박스권:'박스권에서',저거래량:'거래량이 없을 때','변동성 큼':'변동성이 클 때',불명확:'장이 헷갈릴 때','계획대로 진입':'계획대로 들어갈 때','거래량 터질 때 진입':'거래량 터질 때','감으로 진입':'감으로 들어갈 때','충동 진입':'충동으로 들어갈 때','계획 이탈':'계획에서 벗어날 때'},whenS=x=>WHENE[x]||WHENX[x]||'‘'+x+'’일 때';
 // 첫 문장: 전체 수익(하루 소득 + 지금 진입했어로 끝낸 매매)을 먼저 말하고, 그 돈이 주로 어디서 나왔는지 비율로 보여준다
-const CALMS={침착함:'침착했지만 ',뿌듯함:'뿌듯했지만 '},sizeWhen=t=>sizeOf(t)==='6개 이상'?'6개 이상 탔을 때':'',hedgeWhen=t=>t.ex?.h?'양방매매할 때':'',soonWhen=t=>MF.prev(t)==='잃고 바로'?'잃고 바로 들어갈 때':'';
+const CALMS={침착함:'침착했지만 ',뿌듯함:'뿌듯했지만 '},sizeWhen=t=>sizeOf(t)==='6개 이상'?'6개 이상 탔을 때':'',hedgeWhen=t=>exH(t)?'양방매매할 때':'',soonWhen=t=>MF.prev(t)==='잃고 바로'?'잃고 바로 들어갈 때':'';
 function selfStats(a){const from=dayStr(29),inc=dayIncomes(a),D=Object.keys(inc).filter(d=>d>=from&&inc[d]!=null),T=a.flatMap(v=>tradesOf(v).map(t=>({...t,v}))).filter(t=>(t.closed||t.v.date)>=from),P=T.filter(t=>t.pnl!=null),sum=o=>D.reduce((s,d)=>s+Math.max(0,inc[d]*o),0),part=(o,not)=>{const l=P.filter(t=>t.pnl*o>0),all=Math.max(l.reduce((s,t)=>s+t.pnl*o,0),sum(o));let best=null;for(const f of [...(o>0?[hedgeWhen]:[soonWhen]),t=>o<0&&CALMS[t.v.emotion]?'':t.v.emotion,t=>t.v.action,...(o<0?[sizeWhen,hedgeWhen]:[]),t=>t.v.thought,t=>t.v.trigger,t=>t.entry&&t.entry+' 들어갈 때',t=>t.v.market]){const G=byOf(l,f).map(g=>({name:g.name,n:g.n,m:sumOf(g.l),r:sumOf(g.l)*o/all,base:P.filter(t=>f(t)===g.name).length/P.length})).filter(g=>g.n>1&&g.r>=.4&&g.r>=g.base*1.1&&g.name!==not).sort((x,y)=>y.r-x.r);if(G[0]){best=G[0];break}}return{n:l.length,m:cents(l.reduce((s,t)=>s+t.pnl,0)),best}};
 const up=part(1),dn=part(-1,up.best&&up.best.name),U=T.map(useOf).filter(x=>x!=null),C=SPANS.map(([x])=>[x,T.filter(t=>t.span===x).length]).filter(z=>z[1]).sort((x,y)=>y[1]-x[1]),n=C.reduce((s,z)=>s+z[1],0);
 return{total:D.length?cents(D.reduce((s,d)=>s+inc[d],0)):null,old:a.some(v=>v.date<from),up,dn,way:U.length>2&&n>2?(wayAdv(U.reduce((x,y)=>x+y,0)/U.length).replace('중간 물량으로','')+' '+(C[0][1]/n>.5||!C[1]?C[0][0]+'하는 나':C[0][0]+'·'+C[1][0]+(/타$/.test(C[1][0])?'를':'을')+' 섞는 나')).trim():''}}
@@ -705,10 +705,10 @@ triMark=(c,X,Y,s,d)=>{c.beginPath();c.moveTo(X,Y-s*d);c.lineTo(X+s,Y+s*.8*d);c.l
 const verdict=r=>r.avg>0?r.win*2>=r.n?'벌 때가 더 많았어':'자주 잃어도, 벌 때 크게 벌었어':r.avg<0?r.win*2>r.n?'자주 벌어도, 잃을 때 크게 잃었어':'잃을 때가 더 많았어':'본전이었어';
 function askBrain(a,g,onAsk){const T=mTrades(a),TR=trends(a).m,q={},hub=new Map(),recs=[],byV=new Map();
 T.slice(0,30).forEach(t=>{let r=byV.get(t.v.id);if(!r){byV.set(t.v.id,r={rec:1,v:t.v,pay:payOf(t.v),L:[]});recs.push(r)}});
-T.forEach(t=>[...BK,...(t.ex?.h?['side']:[])].forEach(k=>{const x=MF[k](t);if(!x)return;const id=k+x;let h=hub.get(id);if(!h)hub.set(id,h={k,name:x,n:0,p:[],L:[]});h.n++;if(t.pnl!=null)h.p.push(t.pnl)}));
+T.forEach(t=>[...BK,...(exH(t)?['side']:[])].forEach(k=>{const x=MF[k](t);if(!x)return;const id=k+x;let h=hub.get(id);if(!h)hub.set(id,h={k,name:x,n:0,p:[],L:[]});h.n++;if(t.pnl!=null)h.p.push(t.pnl)}));
 // 마음 → 행동 → 시장 → 상황 → 생각을 번갈아, 자주 나온 것부터. 자리가 모자라면 뒤에서부터 빠진다
 const by=k=>[...hub.values()].filter(h=>h.k===k).sort((p,n)=>n.n-p.n),pool={e:by('emotion'),a:by('action'),m:by('market'),t:by('trigger'),h:by('thought'),s:by('side').filter(h=>h.n>1)},H=[...'eamseateamhteamhte'].map(c=>pool[c].shift()).filter(Boolean).slice(0,g.clientWidth<350?9:11),least=Math.min(H.length,g.clientWidth<350?5:8);
-recs.forEach(r=>{r.L=H.filter(h=>h.k==='side'?tradesOf(r.v).some(t=>t.ex?.h):r.v[h.k]===h.name);r.L.forEach(h=>h.L.push(r))});
+recs.forEach(r=>{r.L=H.filter(h=>h.k==='side'?tradesOf(r.v).some(exH):r.v[h.k]===h.name);r.L.forEach(h=>h.L.push(r))});
 // 적게 나온 것은 가운데로 당겨서, 한 번 크게 번 것이 끝자리를 차지하지 않게 한다
 const S=H.map(h=>h.s=h.p.length?h.p.reduce((x,y)=>x+y,0)/(h.p.length+2):0),top=Math.max(...S.map(Math.abs),.01),mxn=Math.max(...H.map(h=>h.n)),bad=S.some(x=>x<0),hasP=H.some(h=>h.p.length),order=H.filter(h=>h.p.length).sort((x,y)=>x.s-y.s);order.forEach((h,i)=>h.t=order.length>1?i/(order.length-1)-.5:0);
 const col=h=>!h.p.length||Math.abs(h.s)<top*.04?NC.rec:h.s>0?NC.win:NC.loss,rcol=r=>r.pay>0?NC.win:r.pay<0?NC.loss:NC.rec;
@@ -876,7 +876,7 @@ if(up[0])row('언제 잘 벌어?',up[0].name,'한 번 평균 '+round(up[0].avg)+
 if(dn[0])row('언제 잃어?',dn[0].name,'한 번 평균 '+round(dn[0].avg)+' · '+dn[0].n+'번','bad');
 if(big[0])row('몇 번 타면 크게 익절해?',big[0].name,'익절하면 평균 '+round(big[0].gain)+(big[1]?' · 가장 작은 건 '+big[big.length-1].name+' '+round(big[big.length-1].gain):''),'good');
 if(W.length>2&&L.length){const x=-avgOf(L)/avgOf(W);row('한 번에 얼마 벌고 잃어?','익절 '+round(avgOf(W))+' / 손실 '+round(avgOf(L)),x>=1.5?'손실 한 번이 익절 '+(Math.round(x*10)/10)+'번어치야 (익절 '+W.length+'번, 손실 '+L.length+'번)':'익절 '+W.length+'번 · 손실 '+L.length+'번',x>=1.5?'bad':'')}
-{const H=P.filter(t=>t.ex?.h),n=sumOf(H);if(H.length)row('양방매매로 벌고 있어?',n>0?'응, 합계 '+round(n):n<0?'아직은 아니야, 합계 '+round(n):'지금은 본전이야',H.length+'번 중 '+H.filter(won).length+'번 벌었어 · 한 번 평균 '+round(avgOf(H)),n>0?'good':n<0?'bad':'')}
+{const H=P.filter(exH),n=sumOf(H);if(H.length)row('양방매매로 벌고 있어?',n>0?'응, 합계 '+round(n):n<0?'아직은 아니야, 합계 '+round(n):'지금은 본전이야',H.length+'번 중 '+H.filter(won).length+'번 벌었어 · 한 번 평균 '+round(avgOf(H)),n>0?'good':n<0?'bad':'')}
 {const S=P.filter(t=>MF.prev(t)==='잃고 바로'),Z=P.filter(t=>MF.prev(t)==='쉬었다가');if(S.length>2){const m=avgOf(S),n=S.filter(won).length;row('잃고 바로 들어가면?',verdict({avg:m,win:n,n:S.length}),S.length+'번 중 '+n+'번 벌었어 · 한 번 평균 '+round(m)+(Z.length>2?' · 쉬었다가 들어가면 '+round(avgOf(Z)):''),m>0?'good':m<0?'bad':'')}}
 {const S=P.filter(t=>t.v.sure==='자신 있어');if(S.length>2){const m=avgOf(S),n=S.filter(won).length,ok=m>0&&n*2>=S.length;row('내 자신감은 맞아?',ok?'응, 자신 있을 때 잘 벌어':m<0?'아직은 아니야':'반반이야','자신 있다던 '+S.length+'번 중 '+n+'번 벌었어 · 한 번 평균 '+round(m),ok?'good':m<0?'bad':'')}}
 {const F=W.filter(t=>t.feel),k=F.filter(t=>RUE.includes(t.feel)).length,N=P.filter(t=>RUE.includes(flowOf(t).pf));if(F.length>2)row('벌고도 아쉬웠던 적은?',k?F.length+'번 중 '+k+'번':'없었어',N.length>2?'그 뒤의 매매는 '+N.length+'번 중 '+N.filter(won).length+'번 벌었어 · 한 번 평균 '+round(avgOf(N)):'')}
@@ -1021,7 +1021,7 @@ if(r.err){if(++exBad===3)toast(r.err+' 그동안은 알아서 못 적어.')}else
 const live=o=>o.t.ex?.s&&!o.t.ex.end,dir=k=>k.slice(-1),opens=async()=>(await all()).flatMap(v=>tradesOf(v).map((t,i)=>({v,t,i}))).filter(o=>o.t.exit===HELD);let change=false,draw=false,msg='';
 const mark=async(o,f)=>{const v=await getOne(o.v.id);if(!v)return;const T=tradesOf(v);if(!T[o.i]||T[o.i].exit!==HELD)return;v.trades=T.map((t,i)=>i===o.i?f(t,v):t);await resave(v);change=true};
 // 들고 있던 포지션이 안 보이면 한 번 더 읽어서 확인한다 (잠깐 비어 보인 걸 정리된 걸로 착각하지 않게)
-{const has=new Set(r.pos.map(exKey));if((await opens()).some(o=>live(o)&&exLegs(o.t.ex).every(k=>r.walletOf[k[0]]!=null&&!has.has(k)))){await new Promise(f=>setTimeout(f,900));r=await exRead();if(!r||exBusy())return}}
+{const has=new Set(r.pos.map(exKey));if((await opens()).some(o=>live(o)&&exLegs(o.t.ex).every(k=>r.walletOf[k[0]]!=null)&&exLegs(o.t.ex).some(k=>!has.has(k)))){await new Promise(f=>setTimeout(f,900));r=await exRead();if(!r||exBusy())return}}
 exLast=r;const now=Date.now(),okx=x=>r.walletOf[x]!=null,pos=new Map(r.pos.map(p=>[exKey(p),p])),done=exMem('ex-done'),seen=exMem('ex-seen'),w=r.wallet!=null?{w:r.wallet,ids:r.ids,at:now,v:2}:{};
 // 읽힌 거래소에서 사라진 포지션은 다음에 다시 적을 수 있게 표시를 지운다
 for(const k in done)if(okx(k[0])&&(!pos.has(k)||k[0]==='o'&&done[k]!==pos.get(k).t))delete done[k];
@@ -1029,13 +1029,35 @@ const rec=(t0,u,ex)=>{const split=lastSplit(),m=(parseInt(split)||10)/10;return 
 // 양방매매: 들고 있는 종목의 반대쪽 포지션이 새로 보이면 같은 매매에 잇는다. 한쪽이 이미 사라졌으면(방향을 바꾼 것) 잇지 않는다
 let open=await opens();{const own=new Set(open.filter(live).flatMap(o=>exLegs(o.t.ex)));
 for(const p of r.pos){const k=exKey(p);if(own.has(k)||done[k])continue;const o=open.find(o=>live(o)&&o.t.ex.s===p.s&&exLegs(o.t.ex).some(q=>pos.has(q)&&(o.t.ex.h||dir(q)!==p.d)));if(!o)continue;
-const was=o.t.ex.h,join=e=>({...e,h:1,k:[...new Set([...exLegs(e),k])]});await mark(o,t=>({...t,ex:join(t.ex)}));o.t={...o.t,ex:join(o.t.ex)};own.add(k);done[k]=p.t||1;if(!was)msg=p.s+' 양방매매로 적어뒀어 ✓'}
+const was=o.t.ex.h,jn={t:p.t>0?Math.min(p.t,now):now,...(r.wallet!=null&&r.ids===o.t.ex.ids?{w:r.wallet,at:now}:{})},u0=o.t.units?parseInt(o.t.units)/(parseInt(o.t.units.split('/')[1])/10)||0:0,join=e=>({...e,h:1,k:[...new Set([...exLegs(e),k])],j:{...(e.j||{}),[k]:jn},...(e.u0==null?{u0}:{})});await mark(o,t=>({...t,ex:join(t.ex)}));o.t={...o.t,ex:join(o.t.ex)};own.add(k);done[k]=p.t||1;if(!was)msg=p.s+' 양방매매로 적어뒀어 ✓'}
 // 예전에 롱·숏을 따로 적어둔 것도 둘 다 살아 있으면 양방으로 표시한다
 for(const o of open)if(live(o)&&!o.t.ex.h&&pos.has(exKey(o.t.ex))&&open.some(z=>z!==o&&live(z)&&z.t.ex.s===o.t.ex.s&&exLegs(z.t.ex).some(q=>dir(q)!==o.t.ex.d&&pos.has(q)))){await mark(o,t=>({...t,ex:{...t.ex,h:1}}));o.t={...o.t,ex:{...o.t.ex,h:1}}}}
 // 정리됐는지, 더 탔는지. 못 읽은 거래소가 끼어 있으면 건드리지 않는다
-for(const o of open){const e=o.t.ex;if(!live(o))continue;const L=exLegs(e);if(!L.every(k=>okx(k[0])))continue;let P=L.map(k=>pos.get(k)).filter(Boolean);if(!e.h&&e.x==='o'&&e.c&&P[0]&&P[0].t&&P[0].t!==e.c)P=[];
+for(const o of open){let e=o.t.ex;if(!live(o))continue;const L=exLegs(e);if(!L.every(k=>okx(k[0])))continue;let P=L.map(k=>pos.get(k)).filter(Boolean);if(!e.h&&e.x==='o'&&e.c&&P[0]&&P[0].t&&P[0].t!==e.c)P=[];
+// 롱·숏을 따로 적어둔 양방은 제 쪽이 끝나거나 짝이 없어지면 그냥 그 방향 매매로 둔다 (양방이었다는 것만 남긴다)
+if(e.h&&L.length===1&&(!P.length||!open.some(z=>z!==o&&live(z)&&z.t.ex.s===e.s&&exLegs(z.t.ex).some(q=>dir(q)!==e.d&&(pos.has(q)||!okx(q[0])))))){const f=({h,...x})=>({...x,hd:1});await mark(o,t=>({...t,ex:f(t.ex)}));o.t={...o.t,ex:f(e)};e=o.t.ex}
+// 양방매매에서 한쪽만 정리됐으면: 정리된 쪽은 따로 끝난 매매로 적고, 남은 쪽은 계속 들고 있는 매매로 둔다
+// 처음 들어간 쪽이 원래 기록을 갖는다. 나중에 연 쪽은 그쪽이 열린 때부터의 지갑 변화만 가져간다
+if(e.h&&P.length&&P.length<L.length){const gone=L.filter(k=>!pos.has(k)),stay=L.filter(k=>pos.has(k)),J=e.j||{},U=e.lu||{},me=exKey(e),both=K=>new Set(K.map(dir)).size>1,
+head=K=>K.includes(me)?me:K.slice().sort((a,b)=>(J[a]?.t||0)-(J[b]?.t||0))[0],form=K=>{const k0=head(K);return{x:k0[0],s:e.s,d:dir(k0),...(K.length>1?{k:K}:{}),...(both(K)?{h:1}:{}),hd:1}},
+pick=(o,K)=>{const x={};K.forEach(k=>{if(o[k]!=null)x[k]=o[k]});return Object.keys(x).length?x:null},strip=({h,k,j,lu,hd,u0,...x})=>x,
+// 반대쪽이 더 커서 올라갔던 개수는 처음 들어간 쪽이 실제로 든 만큼으로 되돌린다 (양방 전 개수를 아는 매매만)
+own=t=>{const mm=t.units?parseInt(t.units.split('/')[1])/10:1,a=UNITS.indexOf(parseInt(t.units)/mm),b=UNITS.indexOf(Math.max(e.u0||0,U[me]||0));if(e.u0==null||a<0||b<0||b>=a)return{};return{units:UNITS[b]*mm+'개 / '+10*mm,adds:Math.max(t.base||0,addsOf(t)-(a-b)),...(t.at?{at:t.at.slice(0,Math.max(0,t.at.length-(a-b)))}:{})}},
+fin={end:now,last:Math.max(0,...gone.map(k=>seen[k]||0)),...(r.wallet!=null&&r.ids===e.ids?{w1:r.wallet}:{}),mx:1};
+if(gone.includes(me)){
+// 처음 들어간 쪽이 끝났다: 남은 쪽을 새 들고 있는 매매로 먼저 적고(이미 적혀 있으면 다시 만들지 않는다), 원래 기록은 정리된 것으로 둔다
+if(!open.some(z=>z!==o&&live(z)&&stay.some(k=>exLegs(z.t.ex).includes(k)))){const k0=head(stay),p0=pos.get(k0),t0=Math.min(now,Math.max(o.v.created,Math.min(...stay.map(k=>J[k]?.t||pos.get(k).t||now))));
+await rec(t0,Math.max(exUnitOf(P,r),...stay.map(k=>U[k]||0)),{...w,...form(stay),...(stay.length===1&&k0[0]==='o'&&p0.t?{c:p0.t}:{}),auto:1})}
+await mark(o,t=>({...t,...own(t),ex:{...strip(t.ex),...form(gone),...fin}}))}
+else{
+// 나중에 연 쪽이 끝났다: 원래 기록은 남은 쪽으로 그대로 두고, 끝난 쪽만 떼어 적는다
+const k0=head(gone),i=J[k0]||{},t0=Math.min(now,Math.max(o.v.created,i.t||0)),base=e.w!=null?{w:i.w!=null?i.w:e.w,ids:e.ids,at:i.w!=null?i.at:e.at||o.v.created,...(e.v?{v:e.v}:{})}:{};
+await mark(o,t=>{const j=pick(J,stay),lu=pick(U,stay);return{...t,...own(t),ex:{...strip(t.ex),...(stay.length>1?{k:stay}:{}),...(both(stay)?{h:1}:{}),hd:1,...(j?{j}:{}),...(lu?{lu}:{})}}});
+await rec(t0,Math.max(0,...gone.map(k=>U[k]||0)),{...base,...form(gone),auto:1,...fin})}
+change=true;msg=exName(form(gone))+'만 정리된 것 같아. 끝났어?를 눌러줘';continue}
 if(!P.length){const mx=r.pos.length>0||open.some(z=>z!==o&&!z.t.ex?.end&&(z.t.ex?.s||now-z.v.created<108e5));await mark(o,t=>({...t,ex:{...t.ex,end:now,last:Math.max(0,...L.map(k=>seen[k]||0)),...(r.wallet!=null&&r.ids===t.ex.ids?{w1:r.wallet}:{}),...(mx?{mx:1}:{})}}));msg=exName(e)+' 정리된 것 같아. 끝났어?를 눌러줘';continue}
 P.forEach(p=>done[exKey(p)]=p.t||1);
+if(e.h&&L.length>1){const lu={...(e.lu||{})};let up=false;P.forEach(p=>{const k=exKey(p),u=exUnitOf([p],r);if(u>(lu[k]||0)){lu[k]=u;up=true}});if(up){await mark(o,t=>({...t,ex:{...t.ex,lu}}));o.t={...o.t,ex:{...o.t.ex,lu}}}}
 const m=o.t.units?parseInt(o.t.units.split('/')[1])/10:1,a=UNITS.indexOf(parseInt(o.t.units)/m),b=UNITS.indexOf(exUnitOf(P,r));
 // 더 탔으면 개수와 시간도 알아서 올린다
 if(a>=0&&b>a){const at=Math.min(now,Math.max(...P.map(p=>p.ut||p.t||0),o.v.created));await mark(o,(t,v)=>({...t,units:UNITS[b]*m+'개 / '+10*m,adds:Math.max(addsOf(t),0)+b-a,...(v.quick?{at:[...(t.at||[]),...Array(b-a).fill(at)]}:{})}));if(!msg)msg=exName(e)+' '+UNITS[b]*m+'개로 늘어난 걸 적어뒀어 ✓'}
@@ -1044,7 +1066,7 @@ else if(e.h&&!e.fx&&b>=0&&a>b&&(o.t.at||[]).length+(o.t.base||0)!==addsOf(o.t))a
 // 새로 보인 포지션. 같은 종목에 롱·숏이 같이 있으면 한 매매(양방)로 묶는다
 // 직접 적어둔 매매는 방금(3시간 안에) 적은 것만 잇는다. 끝내지 않은 옛 기록이 새 포지션을 가로채거나 막지 않게
 const left=await opens(),held=new Set(left.filter(live).flatMap(o=>exLegs(o.t.ex))),N=r.pos.filter(p=>!held.has(exKey(p))&&!done[exKey(p)]&&!left.some(o=>live(o)&&o.t.ex.s===p.s&&exLegs(o.t.ex).some(q=>!okx(q[0])))),bare=left.filter(o=>!o.t.ex?.s&&!o.t.ex?.end&&now-o.v.created<108e5),sym={};N.forEach(p=>(sym[p.s]=sym[p.s]||[]).push(p));
-const G=Object.values(sym).flatMap(l=>new Set(l.map(p=>p.d)).size>1?[l]:l.map(p=>[p])),exOf=g=>{const p=g.slice().sort((a,b)=>(a.t||1e15)-(b.t||1e15))[0];return{x:p.x,s:p.s,d:p.d,...(g.length>1?{h:1,k:g.map(exKey)}:p.x==='o'?{c:p.t}:{})}};
+const G=Object.values(sym).flatMap(l=>new Set(l.map(p=>p.d)).size>1?[l]:l.map(p=>[p])),exOf=g=>{const p=g.slice().sort((a,b)=>(a.t||1e15)-(b.t||1e15))[0];return{x:p.x,s:p.s,d:p.d,...(g.length>1?{h:1,k:g.map(exKey),u0:exUnitOf([p],r),lu:Object.fromEntries(g.map(q=>[exKey(q),exUnitOf([q],r)]).filter(z=>z[1]))}:p.x==='o'?{c:p.t}:{})}};
 if(G.length===1&&bare.length===1){const e=exOf(G[0]);await mark(bare[0],t=>({...t,ex:{...t.ex,...e}}));G[0].forEach(p=>done[exKey(p)]=p.t||1)}
 else if(!bare.length)for(const g of G){const e=exOf(g);await rec(Math.min(now,...g.map(p=>p.t>0?p.t:now)),exUnitOf(g,r),{...w,...e,auto:1});g.forEach(p=>done[exKey(p)]=p.t||1);change=true;msg=exName(e)+' 들고 있는 걸 적어뒀어 ✓ 마음만 골라줘'}
 if(r.wallet!=null){
