@@ -130,6 +130,7 @@ button.tap{width:100%;border:0;cursor:pointer}
 .selfa{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--muted);word-break:keep-all}.selfa b{font-weight:600}.selfa b.pos{color:var(--win)}.selfa b.neg{color:var(--loss)}
 .cal-day i.amt{width:auto;height:auto;margin:4px 0 0;border-radius:0;background:none;box-shadow:none;color:var(--c);font-size:11.5px;font-weight:600;line-height:1.2;letter-spacing:-.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:359px){.cal-day i.amt{font-size:10.5px;letter-spacing:-.5px}}
+.rvb.rv3{grid-auto-flow:row}
 </style></head><body><main><section id="dashboard" class="dashboard">
 <header class="top"><div><h1>복기 스터디</h1><div class="muted">오늘도 한걸음 더 성장하기!</div></div><button class="secondary" id="backup">백업</button></header>
 <section class="study-card">
@@ -928,17 +929,30 @@ const TABS=[['언제 벌어?',d=>[chartOf(d,'어떤 매매가 잘 벌어?',byOf(
 ['내 마음은?',d=>[chartOf(d,'어떤 기분일 때?',byOf(P,t=>t.v.emotion),x=>when(x)+' 제일 잘 벌어'),chartOf(d,'무슨 생각을 할 때?',byOf(P,t=>t.v.thought),x=>'‘'+x+'’일 때 제일 잘 벌어'),chartOf(d,'어떻게 행동했을 때?',byOf(P,t=>t.v.action),x=>didA(x)+'이 제일 잘 벌어'),chartOf(d,'왜 정리했을 때?',byOf(P,t=>t.exitwhy),x=>(WHYS[x]||'‘'+x+'’ 정리가')+' 제일 잘 벌어'),chartOf(d,'들어갈 때 자신 있었어?',byOf(P,MF.sure),x=>(SUREN[x]||x)+' 제일 잘 벌어',x=>SURES.indexOf(x)),chartOf(d,'끝내고 이 마음이었을 때, 다음 매매는?',byOf(P,t=>flowOf(t).pf||''),x=>'‘'+x+'’ 뒤의 매매가 제일 잘 벌어')]]];
 const bar=el('div','seg'),box1=el('div');bar.setAttribute('role','tablist');const draw=()=>{[...bar.children].forEach((b,i)=>{b.classList.toggle('on',i===segAt);b.setAttribute('aria-selected',i===segAt)});box1.innerHTML='';if(!TABS[segAt][1](box1).some(Boolean))box1.append(el('p','hint','매매 금액까지 적으면 여기에 그래프가 그려져.'))};
 TABS.forEach(([t],i)=>{const b=el('button','',t);b.type='button';b.setAttribute('role','tab');b.onclick=()=>{segAt=i;draw()};bar.append(b)});w.append(el('h4','','자세히 보기'),bar,box1,el('p','hint','막대는 매매 한 번 평균이야. 초록은 번 것, 빨강은 잃은 것. 최근 90일만 세고, 3번이 안 된 건 흐리게 보여줘. ‘바로’는 직전 매매가 끝나고 30분 안, 새벽은 0~6시야.'));draw()}
-// ── 나 복습: 내 기록에서 뽑은 질문을 하루 세 개. 틀린 건 내일 다시, 맞힌 건 며칠 뒤에 다시 나온다 ──
+// ── 나 복습: 내 기록에서 뽑은 질문을 하루 다섯 개. 틀린 건 내일 다시, 맞힌 건 며칠 뒤에 다시 나온다 ──
 const RVK='me-review',rvGet=()=>{try{const s=JSON.parse(localStorage.getItem(RVK));return s&&typeof s==='object'&&!Array.isArray(s)?s:{}}catch(e){return{}}},rvPut=s=>{try{localStorage.setItem(RVK,JSON.stringify(s))}catch(e){}};
 function rvPool(a){const T=mTrades(a),P=T.filter(t=>t.pnl!=null),L=[];
 for(const k of [...BK,'side','prev','sure'])for(const g of byOf(P,MF[k])){if(!g.name||g.n<3||k==='side'&&g.name!==HEDGE)continue;const avg=avgOf(g.l);if(!cents(avg)||g.luck||oneBig(g.l)||avg<0&&CALMS[g.name])continue;const win=g.l.filter(t=>t.pnl>0).length,vow=g.l.map(t=>t.v).filter(v=>v.change).sort((x,y)=>said(y).localeCompare(said(x)))[0];
 L.push({id:k+':'+g.name,w:g.n,q:whenS(g.name)+', 나는 결국 벌었을까?',up:avg>0,when:whenS(g.name),r:{n:g.n,win,avg},vow:vow&&vow.change})}
 L.sort((x,y)=>y.w-x.w);
+// 고르는 질문들. 보기는 이름순으로 놓아 정답 자리가 한쪽으로 쏠리지 않게 한다
+const nm=(k,x)=>k==='entry'?x+' 들어갈 때':k==='action'?'‘'+x+'’일 때':whenS(x),byName=(x,y)=>x.name.localeCompare(y.name,'ko'),VS=[],SP=[];
+// ① 둘 중 고르기: 같은 갈래에서 가장 잘 번 것과 가장 못 번 것
+for(const k of ['emotion','action','entry','prev','sure']){const G=byOf(P,MF[k]).filter(g=>g.name&&g.n>2&&!g.luck&&!oneBig(g.l)).sort((x,y)=>y.avg-x.avg);if(G.length<2)continue;const A=G[0],B=G[G.length-1];if(A.avg-B.avg<1)continue;const O=[A,B].sort(byName);
+VS.push({id:'vs:'+k+':'+O.map(g=>g.name).join('|'),w:Math.min(A.n,B.n),q:nm(k,O[0].name)+'와 '+nm(k,O[1].name)+', 어느 쪽이 더 벌었을까?',opts:O.map(g=>g.name),ok:O.indexOf(A),head:nm(k,A.name)+'가 더 벌었어',lines:[A,B].map(g=>[g.name+' · 한 번 평균 ',g.avg,' ('+g.n+'번)'])})}
+VS.sort((x,y)=>y.w-x.w);
+// ② 가장 많이 나간 때 · 나온 때: 마음·행동·들어간 방식 중에서 보기 셋
+for(const[sg,id,q,tail] of [[-1,'most:loss','잃은 돈이 가장 많이 나간 때는?','였어'],[1,'most:win','번 돈이 가장 많이 나온 때는?','였어']]){const C=['emotion','action','entry'].flatMap(k=>byOf(P,MF[k]).filter(g=>g.name&&g.n<P.length*.9).map(g=>({k,name:g.name,m:g.l.filter(t=>t.pnl*sg>0).reduce((a,t)=>a+t.pnl,0)}))).filter(c=>cents(c.m)).sort((x,y)=>Math.abs(y.m)-Math.abs(x.m));if(C.length<3||cents(C[0].m)===cents(C[1].m))continue;const T=C.slice(0,3),O=T.slice().sort(byName);
+SP.push({id,q,opts:O.map(c=>c.name),ok:O.indexOf(T[0]),head:nm(T[0].k,T[0].name)+tail,pre:q.replace('?',' '),lines:T.map(c=>[c.name+' · ',c.m,''])})}
+// ③ 최근 7일: 기억과 실제 기록이 같은지
+{const W=a.filter(v=>v.date>=dayStr(6)).flatMap(v=>tradesOf(v)).filter(t=>t.pnl!=null),n=W.length,w=W.filter(t=>t.pnl>0).length,d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);if(n>3&&w*2!==n)SP.push({id:'wk:'+d.toLocaleDateString('en-CA'),q:'최근 7일 매매, 절반 넘게 벌었을까?',opts:['응','아니'],ok:w*2>n?0:1,head:n+'번 중 '+w+'번 벌었어',pre:'최근 7일 매매는 ',lines:[['합계 ',W.reduce((x,t)=>x+t.pnl,0),'']]})}
+// 종류가 섞여 나오게 번갈아 놓는다
+{const M=[],n=Math.max(L.length,VS.length,SP.length);for(let i=0;i<n;i++)[SP[i],L[i],VS[i]].forEach(x=>x&&M.push(x));L.length=0;L.push(...M)}
 // 돈이 크게 움직인 날의 다짐: 답을 고르지 않고 먼저 떠올려 본다
 const inc=dayIncomes(a),V=a.filter(v=>v.change&&v.date<=dayStr(2)&&v.date>=dayStr(89)&&inc[v.date]).sort((x,y)=>Math.abs(inc[y.date])-Math.abs(inc[x.date])),seen=new Set();
 return[L,V.filter(v=>!seen.has(v.change)&&seen.add(v.change)).slice(0,12).map(v=>({id:'vow:'+v.date+':'+v.created,vowOf:v.change,q:(+v.date.slice(5,7))+'월 '+(+v.date.slice(8))+'일, '+usd(Math.abs(inc[v.date]))+(inc[v.date]>0?' 번':' 잃은')+' 날. 내가 한 다짐은?'}))]}
 function rvPick(a,s){const[L,V]=rvPool(a),all=[...L,...V],by=new Map(all.map(x=>[x.id,x])),today=todayKey();s.box=s.box||{};
-if(s.d!==today||!Array.isArray(s.q)){const rank=x=>{const b=s.box[x.id];return!b?1:b.due>today?2:b.n?1.5:0},sort=l=>l.map((x,i)=>[x,i]).sort((x,y)=>rank(x[0])-rank(y[0])||(s.box[x[0].id]?.due||'').localeCompare(s.box[y[0].id]?.due||'')||x[1]-y[1]).map(z=>z[0]),ls=sort(L),v=sort(V)[0],back=ls.filter(x=>rank(x)===0)[0],f=[back,...ls.filter(x=>rank(x)>0),...ls].filter((x,i,l)=>x&&l.indexOf(x)===i),q=f.slice(0,v?2:3);if(v)q.splice(1,0,v);s={d:today,q:q.map(x=>x.id),ans:{},box:Object.fromEntries(Object.entries(s.box).filter(([i])=>by.has(i)))}}
+if(s.d!==today||!Array.isArray(s.q)){const rank=x=>{const b=s.box[x.id];return!b?1:b.due>today?2:b.n?1.5:0},sort=l=>l.map((x,i)=>[x,i]).sort((x,y)=>rank(x[0])-rank(y[0])||(s.box[x[0].id]?.due||'').localeCompare(s.box[y[0].id]?.due||'')||x[1]-y[1]).map(z=>z[0]),ls=sort(L),v=sort(V)[0],back=ls.filter(x=>rank(x)===0)[0],f=[back,...ls.filter(x=>rank(x)>0),...ls].filter((x,i,l)=>x&&l.indexOf(x)===i),q=f.slice(0,v?4:5);if(v)q.splice(1,0,v);s={d:today,q:q.map(x=>x.id),ans:{},hist:s.hist,box:Object.fromEntries(Object.entries(s.box).filter(([i])=>by.has(i)))}}
 s.ans=s.ans||{};return[s,s.q.map(i=>by.get(i)).filter(Boolean)]}
 let rvOpen='';
 function renderReview(a){const w=$('review');let[s,Q]=rvPick(a,rvGet());w.innerHTML='';w.hidden=!Q.length;if(!Q.length)return;
@@ -947,11 +961,13 @@ hd.append(el('small','','나 복습'),el('small','',x?(i+1)+' / '+Q.length:'오�
 const btn=(t,fn,c='')=>{const b=el('button','choice'+c,t);b.type='button';b.onclick=fn;return b},line=r=>{const p=el('p');p.append(r.n+'번 중 '+r.win+'번 벌고, 한 번 평균 ',el('strong',r.avg>0?'pos':'neg',mny(r.avg)),r.n<6?' (아직 적어)':'');return p};
 if(!x){const F=Q.filter(y=>!y.vowOf),hit=F.filter(y=>s.ans[y.id]===1).length,miss=F.find(y=>s.ans[y.id]===0),y=miss||F[0]||Q[0];
 w.append(el('b','',miss?'오늘 새로 안 나':F.length&&hit===F.length?'나를 잘 알고 있어':'오늘 다시 떠올린 다짐'));
-if(y.vowOf)w.append(el('p','','“'+y.vowOf+'”'));else{const p=el('p');p.append(y.when+'는 '+verdict(y.r)+'. 한 번 평균 ',el('strong',y.up?'pos':'neg',mny(y.r.avg)));w.append(p)}
+if(y.vowOf)w.append(el('p','','“'+y.vowOf+'”'));else if(y.opts)w.append(el('p','',(y.pre||'')+y.head+'.'));else{const p=el('p');p.append(y.when+'는 '+verdict(y.r)+'. 한 번 평균 ',el('strong',y.up?'pos':'neg',mny(y.r.avg)));w.append(p)}
+{const h=(s.hist||[]).slice(-10);if(h.length>4)w.append(el('p','rvv','요즘 '+h.length+'번 중 '+h.filter(Boolean).length+'번 맞혔어.'))}
 return}
-const mark=ok=>{const b=s.box[x.id]||{n:0},n=ok?Math.min(b.n+1,4):0;s.box[x.id]={n,due:dayStr(-[1,3,7,14,30][n])};s.ans[x.id]=ok?1:0;rvPut(s);rvOpen=x.id;again()};
-if(s.ans[x.id]==null){w.append(el('b','',x.q));const o=el('div','rvb');if(x.vowOf)o.append(btn('떠올려봤어',()=>mark(true)));else o.append(btn('벌었어',()=>mark(x.up)),btn('잃었어',()=>mark(!x.up)));w.append(o);return}
+const mark=ok=>{const b=s.box[x.id]||{n:0},n=ok?Math.min(b.n+1,4):0;s.box[x.id]={n,due:dayStr(-[1,3,7,14,30][n])};s.ans[x.id]=ok?1:0;if(!x.vowOf)s.hist=[...(s.hist||[]),ok?1:0].slice(-20);rvPut(s);rvOpen=x.id;again()};
+if(s.ans[x.id]==null){w.append(el('b','',x.q));const o=el('div','rvb');if(x.vowOf)o.append(btn('떠올려봤어',()=>mark(true)));else if(x.opts){if(x.opts.length>2)o.classList.add('rv3');x.opts.forEach((t,j)=>o.append(btn(t,()=>mark(j===x.ok))))}else o.append(btn('벌었어',()=>mark(x.up)),btn('잃었어',()=>mark(!x.up)));w.append(o);return}
 if(x.vowOf)w.append(el('p','',x.q.replace(' 내가 한 다짐은?','')),el('b','','“'+x.vowOf+'”'));
+else if(x.opts){w.append(el('p','',(s.ans[x.id]?'맞았어 ✓ ':'생각과 달랐어. ')+x.q.replace(/[?]$/,'')),el('b','',x.head));x.lines.forEach(([a,m,z])=>{const p=el('p');p.append(a,el('strong',m>0?'pos':'neg',mny(m)),z);w.append(p)})}
 else{w.append(el('p','',(s.ans[x.id]?'맞았어 ✓ ':'생각과 달랐어. ')+x.when),el('b','',verdict(x.r)),line(x.r));if(x.vow)w.append(el('p','rvv','그때 다짐 “'+x.vow+'”'))}
 const last=Q.every(y=>s.ans[y.id]!=null),o=el('div','rvb');o.append(btn(last?'오늘 복습 끝내기':'다음 ›',()=>{rvOpen='';again()}));w.append(o)}
 let insBusy=false;
