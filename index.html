@@ -123,6 +123,10 @@ button.tap{width:100%;border:0;cursor:pointer}
 .pace.sq{--p:var(--loss)}.pace.sq.win{--p:var(--win)}
 .trendp{display:flex;flex-wrap:wrap;gap:1px 14px;margin:10px 0 0;font-size:13.5px;line-height:1.6;color:var(--t2);word-break:keep-all}.trendp small{flex:1 0 100%;font-size:12.5px;color:var(--muted)}
 .bcap .btr{margin:0 auto}.bcap .btr[hidden]{display:none}
+.mirror.again{margin:0 0 12px}.mirror.again[hidden]{display:none}
+.week{margin-top:12px;padding:18px 15px;border-radius:18px;background:#101c1a;border:1px solid var(--line);font-size:14px;line-height:1.5}.week .shead{margin:4px 0 12px}
+.wk2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wkc{padding:12px 10px;border-radius:14px;background:#0b1514;text-align:center;min-width:0}.wkc small{display:block;font-size:12px;color:var(--muted)}.wkc b{display:block;margin:3px 0;font-size:21px}.wkc.win b{color:var(--win)}.wkc.loss b{color:var(--loss)}.wkc b.no{font-size:15px;color:var(--muted)}
+.wkh{margin:14px 0 4px;font-size:12.5px;color:var(--muted)}.wkr{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);text-align:center;word-break:keep-all}.wkr small{font-size:11.5px;color:var(--muted);white-space:nowrap}.wkr span{min-width:0;color:var(--t2)}
 </style></head><body><main><section id="dashboard" class="dashboard">
 <header class="top"><div><h1>복기 스터디</h1><div class="muted">오늘도 한걸음 더 성장하기!</div></div><button class="secondary" id="backup">백업</button></header>
 <section class="study-card">
@@ -368,6 +372,7 @@ const me=myWay(a);if(me)o.unshift(me);
 return o.filter(q=>q.s.length)}
 // ── 내 매매 뇌: 최근 90일 기록에서 내 방식·규칙을 뽑고, 물으면 비슷했던 내 매매로 답한다 (예측이 아니라 내 기록을 되비추는 것) ──
 const HEDGE='양방매매',exH=t=>!!(t.ex&&(t.ex.h||t.ex.hd)),SURES=['자신 있어','반반','잘 모르겠어'],SUREN={'자신 있어':'자신 있을 때','반반':'반반일 때','잘 모르겠어':'잘 모르겠을 때'},SAID={'자신 있어':'자신 있다던','반반':'반반이라던','잘 모르겠어':'잘 모르겠다던'},FEELX=['뿌듯함','담담함','안도','아쉬움','후회','화남'],RUE=['아쉬움','후회'];const sizeOf=t=>{const u=useOf(t);return u==null?'':u<.4?'4개 미만':u<.6?'4~5개':'6개 이상'},MF={market:t=>t.v.market,trigger:t=>t.v.trigger,thought:t=>t.v.thought,emotion:t=>t.v.emotion,action:t=>t.v.action,entry:t=>t.entry,size:sizeOf,trim:t=>['덜어냈어','못 덜어냈어'].includes(t.trim)?t.trim:'',span:t=>t.span,pace:t=>paceOf(t,t.v),side:t=>exH(t)?HEDGE:t.ex?.s&&t.ex.d||'',prev:t=>flowOf(t).pv||'',time:t=>flowOf(t).tm||'',sure:t=>t.v.sure||''},MN={prev:x=>x+' 들어감',time:x=>x+' 진입',sure:x=>SUREN[x]||x,side:x=>x===HEDGE?x:x+' 진입',size:x=>x+' 탈 때',trim:x=>x==='덜어냈어'?'평단에서 덜어냄':'평단에서 못 덜어냄',entry:x=>x+' 진입',pace:x=>x+' 탐'},mName=(k,x)=>MN[k]?MN[k](x):x;
+const AGK=['emotion','action','entry','prev','thought','trigger','sure'],agWhen=(k,x)=>k==='entry'?x+' 들어갔을 때는':k==='action'?'‘'+x+'’일 때는':whenS(x)+'는';
 const mTrades=every=>every.filter(v=>v.date>=dayStr(89)).flatMap(v=>tradesOf(v).map(t=>({...t,v}))),topOf=(l,f)=>{const c={};let n=0;l.forEach(t=>{const x=f(t);if(x){c[x]=(c[x]||0)+1;n++}});const o=Object.entries(c).sort((a,b)=>b[1]-a[1]),m=o[0];return m?{x:m[0],n:m[1],of:n,own:m[1]/n>=.4&&!(o[1]&&o[1][1]===m[1])}:null};
 // 내 방식: 단계마다 제일 자주 한 것과 그 횟수
 function myWay(every){const T=mTrades(every),P=T.filter(t=>t.pnl!=null);if(T.length<3)return null;const S=[];[['시장','market'],['상황','trigger'],['생각','thought'],['마음','emotion'],['행동','action'],['물량','units'],['속도','pace'],['평단','trim'],['시간','span']].forEach(([n,k])=>{const m=topOf(T,k==='units'?t=>t.units:MF[k]);if(!m||m.of<3)return;const x=k==='units'?m.x.replace(' / 10','')+'까지':k==='trim'?(m.x==='덜어냈어'?'반 덜어냄':'못 덜어냄'):k==='pace'?m.x+' 탐':m.x;S.push(m.own?{t:n,x,id:k+m.x,c:m.of+'번 중 '+m.n+'번'}:{t:n,x:'그때그때 달라',id:'',c:'제일 많은 건 '+x+', '+m.of+'번 중 '+m.n+'번',vary:1})});if(P.length)S.push({t:'결과',x:'한 번 평균 '+mny(avgOf(P)),id:(m=>m?'exit'+m.x:'')(topOf(P,t=>t.exit)),m:avgOf(P),c:P.length+'번 중 '+P.filter(won).length+'번 벌었어'});
@@ -857,6 +862,13 @@ const ADDS=['안 타고 첫 진입만','1번 탐','2번 탐','3번 탐','4번 �
 // 물량(신중·중간·공격) + 시간(스캘핑·단타·장기단타·스윙)을 합쳐 내 매매를 한 줄로 부른다
 const wayAdv=u=>u<.4?'신중하게':u<.6?'중간 물량으로':'공격적으로',comboOf=t=>{const u=useOf(t);return u==null||!t.span?'':(u<.4?'신중한':u<.6?'중간':'공격적')+' '+t.span};
 function spanMix(T){const l=T.filter(t=>t.span),C=SPANS.map(([name,desc])=>({name,desc,n:l.filter(t=>t.span===name).length})),o=C.filter(c=>c.n).sort((a,b)=>b.n-a.n);return{C,n:l.length,say:l.length<3?'매매하는 편':o[0].n/l.length>.5||!o[1]?o[0].name+'하는 편':o[0].name+'·'+o[1].name+' 섞는 편',top:o[0]&&o[0].name}}
+const WKK=[['마음',t=>t.v.emotion],['실제 행동',t=>t.v.action],['들어간 방식',t=>t.entry],['직전 매매',t=>MF.prev(t)],['자신감',t=>t.v.sure],['탄 개수',t=>t.units?t.units.replace(' / 10',''):''],['들고 있던 시간',t=>t.span],['끝낸 이유',t=>t.exitwhy],['끝낸 마음',t=>t.feel]];
+function weekCard(every){const P=every.filter(v=>v.date>=dayStr(6)).flatMap(v=>tradesOf(v).map(t=>({...t,v}))).filter(t=>t.pnl!=null);if(P.length<2)return null;const A=P.filter(won).sort((x,y)=>y.pnl-x.pnl)[0],B=P.filter(lost).sort((x,y)=>x.pnl-y.pnl)[0];if(!A&&!B)return null;
+const c=el('div','week'),two=el('div','wk2'),col=(t,h,cls)=>{const x=el('div','wkc '+cls);if(t)x.append(el('small','',h),el('b','',round(t.pnl)),el('small','',t.v.date.slice(5).replace('-','/')));else x.append(el('small','',h),el('b','no','없었어'));two.append(x)};
+c.append(el('div','stag','최근 7일 · 매매 '+P.length+'번 · 합계 '+round(sumOf(P))),el('b','shead','이번 주 돌아보기'));col(A,'가장 크게 번 매매','win');col(B,'가장 크게 잃은 매매','loss');c.append(two);
+const rows=WKK.map(([n,f])=>[n,A?f(A)||'':'',B?f(B)||'':'']).filter(r=>A&&B?r[1]&&r[2]&&r[1]!==r[2]:r[1]||r[2]);
+if(rows.length){c.append(el('p','wkh',A&&B?'달랐던 점':'그때 고른 답'));rows.forEach(([n,a,b])=>{const r=el('div','wkr');r.append(el('span','',a),el('small','',n),el('span','',b));c.append(r)})}else if(A&&B)c.append(el('p','wkh','고른 답은 같았어. 결과만 달랐어.'));
+return c}
 async function styleView(w){const from=new Date(Date.now()-29*864e5).toLocaleDateString('en-CA'),every=await all(),a=every.filter(v=>v.date>=from&&(v.thought||v.emotion||v.action||v.trigger||tradesOf(v).length)),T=a.flatMap(v=>tradesOf(v).map(t=>({...t,v}))),P=T.filter(t=>t.pnl!=null),W=P.filter(won),L=P.filter(lost),total=daysOf(a);
 const top=el('div','top1'),card=el('div','style');top.append(card);w.prepend(top);
 card.append(el('div','stag','최근 30일 · '+total+'일 기록 · 매매 '+T.length+'번'));
@@ -886,6 +898,7 @@ if(bad)row('언제 흔들려?',bad.name,'계획대로 '+bad.keep+'/'+bad.act+'�
 if(bad)card.append(el('div','ask','다음에 “'+bad.name+'” 순간이 오면, 물량을 넣기 전에 무엇을 먼저 확인할까?'));
 if(P.length<5)card.append(el('p','sfoot','금액까지 적은 매매 '+P.length+'/5번. 쌓일수록 언제 잘 버는지, 몇 번 타면 좋은지 여기에 하나씩 나타나.'));
 if(fit.steps&&fit.P.length>=FITN)top.append(fitSummary(fit));
+{const wk=weekCard(every);if(wk)top.append(wk)}
 }
 // ── 자세히 보기: 버튼 3개로 바꿔 보는 막대그래프 (최근 90일, 금액을 적은 매매) ──
 const mnyD=n=>round(n);
@@ -1153,7 +1166,10 @@ line('가장 많이 들고 있었을 때 몇 개?',UNITS,'u',x=>x*m+'개');const
 box=el('div','after');box.append(el('h4','','② 매매 후 — 결과와 판단 분리'),el('p','hint','수익이어도 과정이 나쁠 수 있고, 손실이어도 판단 과정은 좋을 수 있어. 비워두고 끝내도 돼.'));st.action=v.action||'';st.kept=v.kept||'';
 line('실제 행동',['계획대로 진입','거래량 터질 때 진입','감으로 진입','충동 진입','계획 이탈'],'action',null,true).append(el('p','hint','감으로: 근거 없이 그냥 들어감 · 충동: 못 참고 들어감'));st.why=t.exitwhy||'';line('거기서 정리한 이유는?',WHYX,'why',null,true);st.feel=t.feel||'';line('끝내고 난 마음은?',FEELX,'feel',null,true);
 if(v.promise&&!v.promise.startsWith('아직')){const k=line('지난번 다짐은 지켰어?',['지켰어','못 지켰어','해당 없음'],'kept',null,true);k.insertBefore(el('p','hint','지난 다짐: '+v.promise),k.lastChild)}
-const cf=el('div','field'),ct=el('textarea');ct.placeholder='예: '+(st.u>1?'평단이 오면 바로 반 덜어낸다.':'들어가기 전에 이유를 한 줄로 말해본다.');ct.value=v.change||'';ct.setAttribute('aria-label','다음에 다르게 할 행동');cf.append(el('label','','다음에 다르게 할 행동 한 가지'),ct);
+const cf=el('div','field'),ct=el('textarea');ct.placeholder='예: '+(st.u>1?'평단이 오면 바로 반 덜어낸다.':'들어가기 전에 이유를 한 줄로 말해본다.');ct.value=v.change||'';ct.setAttribute('aria-label','다음에 다르게 할 행동');const ag=el('p','mirror again');ag.hidden=true;ag.setAttribute('role','status');cf.append(ag,el('label','','다음에 다르게 할 행동 한 가지'),ct);
+// 같은 조건의 지난 매매가 3번 이상이고, 그 절반 넘게 잃었고 평균도 손실일 때만. 그중 잃은 돈이 가장 큰 조건 하나
+const again=()=>{let b=null;if(st.end==='손실로 끝남'){const x={...t,v:{...v,action:st.action||v.action}},pool=mTrades(list).filter(z=>z.pnl!=null&&z.v.id!==v.id);for(const k of AGK){const val=MF[k](x);if(!val)continue;const l=pool.filter(z=>MF[k](z)===val),n=l.length,lo=l.filter(lost).length,sm=sumOf(l);if(n>2&&sm<0&&lo*2>=n&&(!b||sm<b.sm))b={val,k,n,lo,sm,m:sm/n}}}
+ag.hidden=!b;if(b){const ef=d.querySelector('[data-ov="손실로 끝남"]');if(ef&&ef.closest('.field').nextSibling!==ag)ef.closest('.field').after(ag);ag.style.setProperty('--c',NC.loss);ag.replaceChildren('지난번에도 이랬어. '+agWhen(b.k,b.val)+' '+b.n+'번 중 '+b.lo+'번 잃었고, 한 번 평균 ',el('b','',mny(b.m)),'였어.')}};d.addEventListener('click',()=>setTimeout(again));d.addEventListener('toggle',again);
 const pf=el('div','field'),pl=el('label','photo'),pi=el('input'),pt=el('div'),pw=el('div','thumbs');let ph=null;pi.type='file';pi.accept='image/*';pi.multiple=pi.hidden=true;pl.append('＋ 끝난 뒤 차트 사진 선택',pi,pt);
 const pics=()=>{pw.innerHTML='';(ph||[]).forEach((src,j)=>{const x=el('div','thumb'),im=el('img'),r=el('button','','삭제');im.src=src;r.type='button';r.onclick=()=>{ph.splice(j,1);pics()};x.append(im,r);pw.append(x)});pt.textContent=ph&&ph.length?'사진 '+ph.length+' / 2장':'최대 2장까지'};
 const loadPics=async()=>{if(!ph){const full=await getOne(v.id);ph=ph||[full&&full.photo,full&&full.photo2].filter(Boolean)}pics()};d.addEventListener('toggle',()=>{if(d.open)loadPics()});
